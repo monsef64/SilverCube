@@ -15,8 +15,9 @@
 
 #include "silvercube.h"
 
-// raymath is header only: the implementation goes in exactly one translation unit
-#define RAYMATH_IMPLEMENTATION
+// raymath is header only. raylib already compiles the implementation inside rcore.c,
+// so only include the (static inline on GCC/Clang, plain inline on MSVC) helpers here:
+// defining RAYMATH_IMPLEMENTATION would duplicate every symbol in the final binary.
 #include "raymath.h"
 
 //----------------------------------------------------------------------------------
