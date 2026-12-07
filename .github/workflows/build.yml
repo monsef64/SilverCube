@@ -33,9 +33,22 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSILVERCUBE_STRICT=ON
 
-      # 2>&1 keeps compiler errors on stdout so GitHub surfaces them as annotations
+      # Compiler errors are re-emitted as annotations so a failed build explains itself
+      # in the checks UI (no need to download the raw log).
       - name: Build engine and demo
-        run: cmake --build build --parallel 2 2>&1
+        run: |
+          set -o pipefail
+          cmake --build build --parallel 2 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E "error:|fatal error|Error" build.log | head -40 | while IFS= read -r line; do
+              echo "::error title=Build error::$line"
+            done
+            tail -n 80 build.log | while IFS= read -r line; do
+              echo "::error title=Build log tail::$line"
+            done
+            exit "$status"
+          fi
 
       - name: Smoke test (software GL, no window on screen)
         run: |
@@ -46,7 +59,7 @@ jobs:
           echo "exit status: $status"
           # The demo opens a window and keeps running; timeout (124) means it started fine.
           if [ "$status" -ne 124 ]; then
-            echo "SilverCube exited before its first frames were drawn"
+            echo "::error title=Smoke test::SilverCube exited before its first frames were drawn"
             exit 1
           fi
 
@@ -72,10 +85,16 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DSILVERCUBE_STRICT=ON
 
-      # 2>&1 keeps compiler errors on stdout so GitHub surfaces them as annotations
       - name: Build engine and demo
         shell: pwsh
-        run: cmake --build build --config Release --parallel 2 2>&1 | Tee-Object -Variable buildLog; if ($LASTEXITCODE -ne 0) { $buildLog | Select-String -Pattern "error" | ForEach-Object { Write-Host "::error::$($_.Line)" }; exit 1 }
+        run: |
+          cmake --build build --config Release --parallel 2 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content build.log | Select-String -Pattern "error" | Select-Object -First 40 | ForEach-Object {
+              Write-Host "::error title=Build error::$($_.Line)"
+            }
+            exit 1
+          }
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -103,9 +122,20 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSILVERCUBE_STRICT=ON
 
-      # 2>&1 keeps compiler errors on stdout so GitHub surfaces them as annotations
       - name: Build engine and demo
-        run: cmake --build build --parallel 2 2>&1
+        run: |
+          set -o pipefail
+          cmake --build build --parallel 2 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            grep -E "error:|fatal error|Error" build.log | head -40 | while IFS= read -r line; do
+              echo "::error title=Build error::$line"
+            done
+            tail -n 80 build.log | while IFS= read -r line; do
+              echo "::error title=Build log tail::$line"
+            done
+            exit "$status"
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

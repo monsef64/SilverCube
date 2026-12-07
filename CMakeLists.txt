@@ -13,9 +13,11 @@ cmake_minimum_required(VERSION 3.20...3.31)
 
 project(SilverCube VERSION 0.1.0 LANGUAGES C)
 
+# NOTE: no global CMAKE_C_EXTENSIONS / CMAKE_C_FLAGS overrides here. Fetched dependencies
+# (raylib, GLFW) need their default compiler dialect (gnu11) on Linux/macOS: strict -std=c11
+# hides POSIX/X11 declarations and breaks their build. Our own targets are set to c11 below.
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-set(CMAKE_C_EXTENSIONS OFF)
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
@@ -100,6 +102,7 @@ endif()
 set_target_properties(silvercube_engine PROPERTIES
     C_VISIBILITY_PRESET hidden
     POSITION_INDEPENDENT_CODE ON
+    C_EXTENSIONS OFF                     # SilverCube sources stay strict C11
 )
 
 if(MSVC)
@@ -122,6 +125,7 @@ endif()
 if(SILVERCUBE_BUILD_DEMO)
     add_executable(silvercube src/main.c)
     target_link_libraries(silvercube PRIVATE silvercube_engine)
+    set_target_properties(silvercube PROPERTIES C_EXTENSIONS OFF)
 
     if(NOT MSVC)
         target_compile_options(silvercube PRIVATE -Wall -Wextra)
