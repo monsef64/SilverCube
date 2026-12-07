@@ -1,0 +1,149 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  #------------------------------------------------------------------------------------------
+  # Linux: raylib built with GLFW/X11, then the SilverCube engine + demo
+  #------------------------------------------------------------------------------------------
+  linux:
+    name: Linux (x86_64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential cmake ninja-build xvfb \
+            libgl1-mesa-dev libgl1-mesa-dri \
+            libx11-dev libxrandr-dev libxinerama-dev \
+            libxcursor-dev libxi-dev libxext-dev
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSILVERCUBE_STRICT=ON
+
+      # Compiler errors are re-emitted as annotations so a failed build explains itself
+      # in the checks UI (no need to download the raw log).
+      - name: Build engine and demo
+        run: |
+          set +e
+          cmake --build build --parallel 2 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            grep -E "error:|fatal error|Error" build.log | head -40 | while IFS= read -r line; do
+              echo "::error title=Build error::$line"
+            done
+            tail -n 80 build.log | while IFS= read -r line; do
+              echo "::error title=Build log tail::$line"
+            done
+            exit "$status"
+          fi
+
+      - name: Smoke test (software GL, no window on screen)
+        run: |
+          set +e
+          timeout 10 xvfb-run -a --server-args="-screen 0 1280x720x24" ./build/silvercube
+          status=$?
+          set -e
+          echo "exit status: $status"
+          # The demo opens a window and keeps running; timeout (124) means it started fine.
+          if [ "$status" -ne 124 ]; then
+            echo "::error title=Smoke test::SilverCube exited before its first frames were drawn"
+            exit 1
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: silvercube-linux-x86_64
+          path: |
+            build/silvercube
+            include/silvercube.h
+          if-no-files-found: error
+
+  #------------------------------------------------------------------------------------------
+  # Windows: raylib built with MSVC and the bundled GLFW, no extra dependencies
+  #------------------------------------------------------------------------------------------
+  windows:
+    name: Windows (x64)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure
+        run: cmake -S . -B build -A x64 -DCMAKE_BUILD_TYPE=Release -DSILVERCUBE_STRICT=ON
+
+      - name: Build engine and demo
+        shell: pwsh
+        run: |
+          cmake --build build --config Release --parallel 2 2>&1 | Tee-Object -FilePath build.log
+          if ($LASTEXITCODE -ne 0) {
+            Get-Content build.log | Select-String -Pattern "error" | Select-Object -First 40 | ForEach-Object {
+              Write-Host "::error title=Build error::$($_.Line)"
+            }
+            exit 1
+          }
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: silvercube-windows-x64
+          path: |
+            build/Release/silvercube.exe
+            build/silvercube.exe
+            include/silvercube.h
+          if-no-files-found: error
+
+  #------------------------------------------------------------------------------------------
+  # macOS: raylib built with the bundled GLFW and Apple frameworks
+  #------------------------------------------------------------------------------------------
+  macos:
+    name: macOS (arm64)
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: brew install cmake ninja
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DSILVERCUBE_STRICT=ON
+
+      - name: Build engine and demo
+        run: |
+          set +e
+          cmake --build build --parallel 2 2>&1 | tee build.log
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -ne 0 ]; then
+            grep -E "error:|fatal error|Error" build.log | head -40 | while IFS= read -r line; do
+              echo "::error title=Build error::$line"
+            done
+            tail -n 80 build.log | while IFS= read -r line; do
+              echo "::error title=Build log tail::$line"
+            done
+            exit "$status"
+          fi
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: silvercube-macos-arm64
+          path: |
+            build/silvercube
+            include/silvercube.h
+          if-no-files-found: error
