@@ -90,10 +90,12 @@ target_include_directories(silvercube_engine
         ${CMAKE_CURRENT_SOURCE_DIR}/src
 )
 
-target_link_libraries(silvercube_engine
-    PUBLIC raylib
-    PRIVATE m
-)
+target_link_libraries(silvercube_engine PUBLIC raylib)
+
+# libm ships with the C runtime on MSVC / MinGW-w64 and is implicit on macOS
+if(UNIX AND NOT APPLE)
+    target_link_libraries(silvercube_engine PRIVATE m)
+endif()
 
 set_target_properties(silvercube_engine PROPERTIES
     C_VISIBILITY_PRESET hidden
@@ -127,13 +129,6 @@ if(SILVERCUBE_BUILD_DEMO)
             target_compile_options(silvercube PRIVATE -Werror)
         endif()
     endif()
-
-    # Run the demo from the build directory: ./build/silvercube
-    set_target_properties(silvercube PROPERTIES
-        RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}
-        RUNTIME_OUTPUT_DIRECTORY_DEBUG ${CMAKE_BINARY_DIR}
-        RUNTIME_OUTPUT_DIRECTORY_RELEASE ${CMAKE_BINARY_DIR}
-    )
 endif()
 
 #-----------------------------------------------------------------------------------------

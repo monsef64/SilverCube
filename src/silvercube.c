@@ -11,10 +11,10 @@
 **********************************************************************************************/
 
 #include <math.h>
-#include <stdio.h>
 
 #include "silvercube.h"
 
+// raymath is header only: the implementation goes in exactly one translation unit
 #define RAYMATH_IMPLEMENTATION
 #include "raymath.h"
 
