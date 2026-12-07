@@ -97,8 +97,7 @@ int main(void)
     grid = silver_grid_create();
     camera = silver_camera_create(&grid);
 
-    // The center cube starts disabled: the ground of cell (32,32) is empty, C puts a cube on it
-    //silver_grid_set_cell(&grid, SC_CENTER_CELL, SC_CENTER_CELL, true);
+    // The center cell starts empty, C puts a cube on it
 
     while (!silver_should_close())
     {
