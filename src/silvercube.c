@@ -234,7 +234,7 @@ void silver_camera_update(Camera *camera, const SilverGrid *grid)
     {
         const Vector2 motion = GetMouseDelta();
 
-        UpdateCameraPro(camera, (Vector3){ 0 }, (Vector3){ -motion.x*SC_CAM_ORBIT_SPEED, motion.y*SC_CAM_ORBIT_SPEED, 0.0f }, 0.0f);
+        UpdateCameraPro(camera, (Vector3){ 0 }, (Vector3){ motion.x*SC_CAM_ORBIT_SPEED, motion.y*SC_CAM_ORBIT_SPEED, 0.0f }, 0.0f);
     }
 }
 

@@ -3,8 +3,8 @@
 SilverCube is a lightweight C game engine built on [raylib](https://www.raylib.com/), with a small, readable
 core for 2D and 3D games and an old-world style.
 
-The demo opens a window with a **64 x 64 world grid** and **one cube in the center**. The cube is created and
-removed with the **C** key.
+The demo opens a window with a **64 x 64 world grid** and **one cube in the center**. The cube is shown
+automatically at startup and can be hidden/shown again with the **C** key.
 
 ![SilverCube demo](docs/preview.png)
 
@@ -112,8 +112,8 @@ The engine library is also exported as the CMake target `SilverCube::engine` and
 
 | Input        | Action                 |
 |--------------|------------------------|
-| `C`          | Create / remove the center cube |
-| Right mouse  | Orbit the camera around the grid center |
+| `C`          | Show / hide the center cube |
+| Right mouse  | Orbit the camera around the grid center (drag right → view turns right) |
 | Mouse wheel  | Zoom in / out          |
 | `ESC`        | Quit                   |
 
