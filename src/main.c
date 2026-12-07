@@ -31,7 +31,7 @@
 
 static SilverGrid grid;
 static Camera camera;
-static bool centerCube = false;
+static bool centerCube = true;
 
 //----------------------------------------------------------------------------------
 // Module functions
@@ -78,7 +78,7 @@ static void draw_hud(void)
 {
     DrawText("SilverCube", 16, 12, 30, SC_COLOR_TEXT);
     DrawText(TextFormat("World grid: %d x %d cells (%d cubes)", grid.size, grid.size, grid.size*grid.size), 16, 48, 18, SC_COLOR_TEXT_DIM);
-    DrawText("C - toggle center cube", 16, 74, 18, SC_COLOR_TEXT_DIM);
+    DrawText("C - show / hide center cube", 16, 74, 18, SC_COLOR_TEXT_DIM);
     DrawText("Right mouse - orbit   Wheel - zoom   ESC - quit", 16, 98, 18, SC_COLOR_TEXT_DIM);
 
     if (centerCube) DrawText("Center cube: ON", 16, 124, 18, SC_COLOR_CUBE);
@@ -97,7 +97,8 @@ int main(void)
     grid = silver_grid_create();
     camera = silver_camera_create(&grid);
 
-    // The center cell starts empty, C puts a cube on it
+    // The center cube is there from the start; C hides/shows it again
+    silver_grid_set_cell(&grid, SC_CENTER_CELL, SC_CENTER_CELL, true);
 
     while (!silver_should_close())
     {
