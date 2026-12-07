@@ -6,6 +6,10 @@ core for 2D and 3D games and an old-world style.
 The demo opens a window with a **64 x 64 world grid** and **one cube in the center**. The cube is created and
 removed with the **C** key.
 
+![SilverCube demo](docs/preview.png)
+
+*(Software render of the demo scene, generated from the same camera math and colors as `src/main.c`.)*
+
 ```
 SilverCube/
 ├── CMakeLists.txt              Build system (fetches and compiles raylib automatically)
@@ -180,7 +184,8 @@ int main(void)
 - **macOS**: Apple Silicon build
 
 Each job builds with `-DSILVERCUBE_STRICT=ON` (warnings as errors) and uploads the executable as a
-workflow artifact.
+workflow artifact. The Linux job also runs the demo under `xvfb` to prove it opens and renders.
+Download the latest binaries from the [Actions tab](../../actions/workflows/build.yml).
 
 ## License
 
