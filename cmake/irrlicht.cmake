@@ -80,33 +80,12 @@ set(_irr_c   "${_irr_jpeg_files}" "${_irr_png_files}" "${_irr_zlib_files}" "${_i
 
 # Platform specific device and driver sources
 if(WIN32)
-    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole|CIrrDeviceOSX")
+    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceWin32.cpp")
     set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_ NO_IRR_COMPILE_WITH_CONSOLE_DEVICE_)
     set(_irr_libs opengl32 gdi32 winmm)
-elseif(APPLE)
-    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
-    # Three sources import Cocoa: the device, its GL manager and COSOperator (sysctl/host
-    # info). All must compile as Objective-C++; OBJCXX is enabled in the top-level
-    # CMakeLists. COSOperator is a .cpp, so it is pulled out of the C++ glob and added
-    # back to the target with the Objective-C++ dialect.
-    list(REMOVE_ITEM _irr_cxx "${_irr_src}/COSOperator.cpp")
-    set(_irr_objcxx "${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm"
-                    "${_irr_src}/COSOperator.cpp")
-    set_source_files_properties(${_irr_objcxx}
-        PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-x;objective-c++")
-    # Irrlicht 1.9's OpenGL driver targets Windows/Linux: it wants GL 3.x+ tokens and a
-    # GLX-style proc loader, neither of which Apple's legacy <OpenGL/gl.h> provides. Build
-    # with the portable Burning software renderer instead; Engine::init() follows the
-    # driver fallback chain, so the editor and the game work either way.
-    set(_irr_defs NO_IRR_COMPILE_WITH_OPENGL_
-                   NO_IRR_COMPILE_WITH_DIRECT3D_9_
-                   NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_
-                   NO_IRR_COMPILE_WITH_CONSOLE_DEVICE_)
-    set(_irr_libs "-framework Cocoa" "-framework Carbon" "-framework IOKit"
-                  "-framework CoreFoundation")
 else()
-    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceOSX|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
+    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceLinux.cpp")
     set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_ NO_IRR_COMPILE_WITH_CONSOLE_DEVICE_)
     set(_irr_libs GL Xxf86vm X11 Xcursor Xinerama Xrandr Xi)
@@ -116,7 +95,7 @@ endif()
 # Build
 #-----------------------------------------------------------------------------------------
 add_library(irrlicht STATIC ${_irr_cxx})
-target_sources(irrlicht PRIVATE ${_irr_c} ${_irr_objcxx})
+target_sources(irrlicht PRIVATE ${_irr_c})
 
 # Irrlicht's headers switch between dllimport and static linkage based on _IRR_STATIC_LIB_,
 # so every consumer has to see it.
@@ -142,7 +121,7 @@ if(NOT MSVC)
 endif()
 
 target_link_libraries(irrlicht PUBLIC ${_irr_libs})
-if(UNIX AND NOT APPLE)
+if(UNIX)
     target_link_libraries(irrlicht PUBLIC pthread)
 endif()
 

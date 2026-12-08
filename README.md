@@ -29,7 +29,7 @@ SilverCube/
 - A C++17 compiler: GCC, Clang or MSVC
 - [CMake](https://cmake.org/) 3.20 or newer
 - Git (to clone this repository)
-- A GPU with OpenGL 3.x drivers — Irrlicht also falls back to its Burning software renderer
+- Windows or Linux; a GPU with OpenGL drivers — Irrlicht also falls back to its Burning software renderer
 
 **Irrlicht is downloaded and compiled automatically by CMake** (branch `master` of
 [zaki/irrlicht](https://github.com/zaki/irrlicht), which is Irrlicht 1.9 trunk). No system package needed.
@@ -73,20 +73,6 @@ cmake --build build --config Release
 ```
 
 No extra dependencies: Irrlicht uses its Win32 device and OpenGL.
-
-### macOS
-
-```bash
-xcode-select --install
-brew install cmake
-
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-
-./build/silvercube_editor
-```
-
-Irrlicht's macOS device (Cocoa / NSOpenGL) is built automatically.
 
 ## The editor
 
@@ -196,9 +182,9 @@ int main()
 
 `.github/workflows/build.yml` builds on every push and pull request:
 
-- **Linux**: Irrlicht + engine + editor + game, then the headless self-test and an Xvfb smoke run
-- **Windows**: MSVC (Win32 device)
-- **macOS**: Apple Silicon (Cocoa device)
+- **Linux**: Irrlicht + engine + editor + game (X11/OpenGL device), then the headless
+  self-test and an Xvfb smoke run
+- **Windows**: MSVC (Win32/OpenGL device)
 
 Each job uploads the binaries as a workflow artifact. The Linux build also runs
 `silvercube_editor --test`, which validates the grid maths and the level file round trip.
@@ -206,3 +192,6 @@ Each job uploads the binaries as a workflow artifact. The Linux build also runs
 ## License
 
 GPLv3, see [LICENSE](LICENSE). Irrlicht is zlib licensed; its license is available upstream.
+
+Supported platforms: Windows and Linux. macOS is not supported: Irrlicht 1.9's Cocoa/OpenGL
+device does not compile against current Xcode SDKs.
