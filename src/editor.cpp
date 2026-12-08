@@ -434,7 +434,7 @@ private:
         text += L", ";
         text += core::stringw(m_hoverZ).c_str();
         text += L"     BLOCKS ";
-        text += core::stringw(m_engine.grid().blocks().size()).c_str();
+        text += core::stringw(static_cast<u32>(m_engine.grid().blocks().size())).c_str();
 
         const video::SColor textColor(255, 226, 184, 82);
         const core::rect<s32> textRect(pill.UpperLeftCorner + core::position2di(10, 4), pill.LowerRightCorner);

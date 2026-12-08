@@ -15,6 +15,11 @@ cmake_minimum_required(VERSION 3.20...3.31)
 
 project(SilverCube VERSION 0.2.0 LANGUAGES C CXX)
 
+# Irrlicht's macOS device is Objective-C++, enable it before any target uses .mm files
+if(APPLE)
+    enable_language(OBJCXX)
+endif()
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 

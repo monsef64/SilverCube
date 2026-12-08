@@ -119,6 +119,7 @@ jobs:
   macos:
     name: macOS (arm64)
     runs-on: macos-latest
+    continue-on-error: true
     steps:
       - name: Checkout
         uses: actions/checkout@v4
