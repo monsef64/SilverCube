@@ -40,3 +40,7 @@ Thumbs.db
 
 # Local notes
 .arena/
+
+# Editor artifacts
+levels/editor.silverlevel
+selftest.silverlevel
