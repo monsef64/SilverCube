@@ -80,15 +80,15 @@ set(_irr_c   "${_irr_jpeg_files}" "${_irr_png_files}" "${_irr_zlib_files}" "${_i
 
 # Platform specific device and driver sources
 if(WIN32)
-    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole|CIrrDeviceOSX|CIrrDeviceStub")
+    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole|CIrrDeviceOSX")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceWin32.cpp")
     set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
     set(_irr_libs opengl32 gdi32 winmm)
 elseif(APPLE)
-    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole|CIrrDeviceStub")
+    list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
     # The macOS device is Objective-C++ (.mm); OBJCXX is enabled in the top-level CMakeLists
     set_source_files_properties("${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm"
-        PROPERTIES LANGUAGE OBJCXX)
+        PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-x;objective-c++")
     list(APPEND _irr_objcxx "${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm")
     set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
     set(_irr_libs "-framework Cocoa" "-framework OpenGL" "-framework IOKit" "-framework CoreFoundation")
