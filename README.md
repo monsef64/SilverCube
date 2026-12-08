@@ -3,8 +3,7 @@
 SilverCube is a lightweight C game engine built on [raylib](https://www.raylib.com/), with a small, readable
 core for 2D and 3D games and an old-world style.
 
-The demo opens a window with a **64 x 64 world grid** and **one cube in the center**. The cube is shown
-automatically at startup and can be hidden/shown again with the **C** key.
+The demo opens a window with a **64 x 64 world grid** and **one cube in the center**, always visible.
 
 ![SilverCube demo](docs/preview.png)
 
@@ -112,12 +111,11 @@ The engine library is also exported as the CMake target `SilverCube::engine` and
 
 | Input        | Action                 |
 |--------------|------------------------|
-| `C`          | Show / hide the center cube |
 | Right mouse  | Orbit the camera around the grid center (drag right → view turns right) |
 | Mouse wheel  | Zoom in / out          |
 | `ESC`        | Quit                   |
 
-The mouse hovered cell is outlined in blue.
+Vertical sync is intentionally disabled, so the engine renders as fast as the GPU allows (the FPS counter is top right).
 
 ## Using the engine in a game
 
@@ -170,7 +168,6 @@ int main(void)
 | `silver_grid_set_cell()` / `silver_grid_is_solid()` | Write / read a cell |
 | `silver_grid_clear()` | Remove every solid cell |
 | `silver_grid_cell_center()` | World position of a cell center on the grid plane |
-| `silver_grid_mouse_cell()` | Grid cell under the mouse cursor |
 | `silver_grid_draw_floor()` | Ground plane under the cells |
 | `silver_camera_create()` / `silver_camera_update()` | Orbit camera framing the grid |
 | `silver_draw_cube()` / `silver_draw_cube_wires()` | Cube primitives with dark edges |

@@ -10,7 +10,6 @@
 *
 **********************************************************************************************/
 
-#include <math.h>
 #include <stddef.h>
 
 #include "silvercube.h"
@@ -74,7 +73,7 @@ void silver_init(SilverConfig config)
     if (silver.ready) return;
 
     SetTraceLogLevel(LOG_INFO);
-    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_VSYNC_HINT | FLAG_WINDOW_RESIZABLE);
+    SetConfigFlags(FLAG_MSAA_4X_HINT | FLAG_WINDOW_RESIZABLE);
 
     InitWindow(config.screenWidth, config.screenHeight, config.title);
 
@@ -149,31 +148,6 @@ bool silver_grid_is_solid(const SilverGrid *grid, int x, int z)
     const int index = grid_index(x, z);
 
     return (silver.solid[index/8] & (1u << (index%8))) != 0;
-}
-
-bool silver_grid_mouse_cell(const SilverGrid *grid, Camera camera, Vector2 mouse, int *cellX, int *cellZ)
-{
-    if (grid == NULL) return false;
-
-    const Ray ray = GetScreenToWorldRay(mouse, camera);
-
-    // Intersect the ray with the grid plane (y = 0)
-    if (ray.direction.y == 0.0f) return false;
-
-    const float t = -ray.position.y/ray.direction.y;
-    if (t < 0.0f) return false;
-
-    const Vector3 hit = { ray.position.x + ray.direction.x*t, 0.0f, ray.position.z + ray.direction.z*t };
-    const float half = (float)grid->size*grid->cellSize*0.5f;
-    const int x = (int)floorf((hit.x + half)/grid->cellSize);
-    const int z = (int)floorf((hit.z + half)/grid->cellSize);
-
-    if (!grid_in_bounds(grid, x, z)) return false;
-
-    if (cellX) *cellX = x;
-    if (cellZ) *cellZ = z;
-
-    return true;
 }
 
 Vector3 silver_grid_cell_center(const SilverGrid *grid, int x, int z)

@@ -64,7 +64,6 @@ SilverGrid silver_grid_create(void);                   // Create a default world
 void silver_grid_clear(SilverGrid *grid);              // Remove every solid cell
 void silver_grid_set_cell(SilverGrid *grid, int x, int z, bool solid);   // Make a cell solid or empty
 bool silver_grid_is_solid(const SilverGrid *grid, int x, int z);         // Check if a cell is solid
-bool silver_grid_mouse_cell(const SilverGrid *grid, Camera camera, Vector2 mouse, int *cellX, int *cellZ); // Cell under the mouse cursor
 Vector3 silver_grid_cell_center(const SilverGrid *grid, int x, int z);   // World position of a cell center (on the grid plane)
 void silver_grid_draw_floor(const SilverGrid *grid);   // Draw the solid ground under the cells
 

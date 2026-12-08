@@ -3,10 +3,8 @@
 *   SilverCube - A lightweight C game engine built on raylib
 *
 *   SilverCube demo: a 64 x 64 world grid with a cube sitting in the center.
-*   The cube is created and removed with the C key.
 *
 *   Controls:
-*       C               - toggle the center cube
 *       Right mouse     - orbit the camera
 *       Mouse wheel     - zoom
 *       ESC / close     - quit
@@ -25,13 +23,11 @@
 #define SC_CUBE_HALF          (SC_CUBE_SIZE*0.5f)
 
 #define SC_COLOR_CUBE         (Color){ 226, 184, 82, 255 }  // Warm old-world gold
-#define SC_COLOR_CUBE_EDGE    (Color){ 36, 28, 12, 255 }
 #define SC_COLOR_TEXT         (Color){ 236, 238, 244, 255 }
 #define SC_COLOR_TEXT_DIM     (Color){ 142, 150, 166, 255 }
 
 static SilverGrid grid;
 static Camera camera;
-static bool centerCube = true;
 
 //----------------------------------------------------------------------------------
 // Module functions
@@ -62,15 +58,6 @@ static void draw_world(void)
             }
         }
 
-        // Highlight the cell under the mouse cursor
-        int hoverX = 0, hoverZ = 0;
-
-        if (silver_grid_mouse_cell(&grid, camera, GetMousePosition(), &hoverX, &hoverZ))
-        {
-            Vector3 center = silver_grid_cell_center(&grid, hoverX, hoverZ);
-            DrawCubeWires((Vector3){ center.x, 0.0f, center.z }, grid.cellSize, 0.01f, grid.cellSize, (Color){ 90, 170, 255, 255 });
-        }
-
     EndMode3D();
 }
 
@@ -78,11 +65,7 @@ static void draw_hud(void)
 {
     DrawText("SilverCube", 16, 12, 30, SC_COLOR_TEXT);
     DrawText(TextFormat("World grid: %d x %d cells (%d cubes)", grid.size, grid.size, grid.size*grid.size), 16, 48, 18, SC_COLOR_TEXT_DIM);
-    DrawText("C - show / hide center cube", 16, 74, 18, SC_COLOR_TEXT_DIM);
-    DrawText("Right mouse - orbit   Wheel - zoom   ESC - quit", 16, 98, 18, SC_COLOR_TEXT_DIM);
-
-    if (centerCube) DrawText("Center cube: ON", 16, 124, 18, SC_COLOR_CUBE);
-    else DrawText("Center cube: OFF", 16, 124, 18, SC_COLOR_TEXT_DIM);
+    DrawText("Right mouse - orbit   Wheel - zoom   ESC - quit", 16, 74, 18, SC_COLOR_TEXT_DIM);
 
     DrawFPS(GetScreenWidth() - 96, 12);
 }
@@ -97,17 +80,11 @@ int main(void)
     grid = silver_grid_create();
     camera = silver_camera_create(&grid);
 
-    // The center cube is there from the start; C hides/shows it again
+    // The center cube is part of the world from the start
     silver_grid_set_cell(&grid, SC_CENTER_CELL, SC_CENTER_CELL, true);
 
     while (!silver_should_close())
     {
-        if (IsKeyPressed(KEY_C))
-        {
-            centerCube = !centerCube;
-            silver_grid_set_cell(&grid, SC_CENTER_CELL, SC_CENTER_CELL, centerCube);
-        }
-
         silver_camera_update(&camera, &grid);
 
         silver_frame_begin();
