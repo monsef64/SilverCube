@@ -82,17 +82,21 @@ set(_irr_c   "${_irr_jpeg_files}" "${_irr_png_files}" "${_irr_zlib_files}" "${_i
 if(WIN32)
     list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole|CIrrDeviceOSX|CIrrDeviceStub")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceWin32.cpp")
-    set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
+    set(_irr_defs _IRR_STATIC_LIB_ NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
     set(_irr_libs opengl32 gdi32 winmm)
 elseif(APPLE)
     list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole|CIrrDeviceStub")
-    list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm")
-    set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
+    # The macOS device is Objective-C++ (.mm); enable the language before the target exists
+    enable_language(OBJCXX)
+    set_source_files_properties("${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm"
+        PROPERTIES LANGUAGE OBJCXX)
+    list(APPEND _irr_objcxx "${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm")
+    set(_irr_defs _IRR_STATIC_LIB_ NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
     set(_irr_libs "-framework Cocoa" "-framework OpenGL" "-framework IOKit")
 else()
     list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceOSX|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceLinux.cpp")
-    set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
+    set(_irr_defs _IRR_STATIC_LIB_ NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_)
     set(_irr_libs GL Xxf86vm X11)
 endif()
 
@@ -100,11 +104,17 @@ endif()
 # Build
 #-----------------------------------------------------------------------------------------
 add_library(irrlicht STATIC ${_irr_cxx})
-target_sources(irrlicht PRIVATE ${_irr_c})
+target_sources(irrlicht PRIVATE ${_irr_c} ${_irr_objcxx})
 
+# The bundled copies of zlib / libjpeg / libpng must be found before any system ones:
+# Irrlicht's libpng asserts PNG_ZLIB_VERNUM == ZLIB_VERNUM and refuses a mixed pair.
 target_include_directories(irrlicht
+    BEFORE
     PUBLIC  "${_irr_root}/include"
     PRIVATE "${_irr_src}"
+            "${_irr_src}/zlib"
+            "${_irr_src}/jpeglib"
+            "${_irr_src}/libpng"
 )
 
 target_compile_definitions(irrlicht PRIVATE ${_irr_defs})
