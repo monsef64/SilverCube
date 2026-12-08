@@ -95,9 +95,16 @@ elseif(APPLE)
                     "${_irr_src}/COSOperator.cpp")
     set_source_files_properties(${_irr_objcxx}
         PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-x;objective-c++")
-    set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_ NO_IRR_COMPILE_WITH_CONSOLE_DEVICE_)
-    set(_irr_libs "-framework Cocoa" "-framework Carbon" "-framework OpenGL" "-framework IOKit"
-                    "-framework CoreFoundation")
+    # Irrlicht 1.9's OpenGL driver targets Windows/Linux: it wants GL 3.x+ tokens and a
+    # GLX-style proc loader, neither of which Apple's legacy <OpenGL/gl.h> provides. Build
+    # with the portable Burning software renderer instead; Engine::init() follows the
+    # driver fallback chain, so the editor and the game work either way.
+    set(_irr_defs NO_IRR_COMPILE_WITH_OPENGL_
+                   NO_IRR_COMPILE_WITH_DIRECT3D_9_
+                   NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_
+                   NO_IRR_COMPILE_WITH_CONSOLE_DEVICE_)
+    set(_irr_libs "-framework Cocoa" "-framework Carbon" "-framework IOKit"
+                  "-framework CoreFoundation")
 else()
     list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceOSX|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceLinux.cpp")
