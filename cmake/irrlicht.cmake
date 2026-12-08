@@ -86,12 +86,18 @@ if(WIN32)
     set(_irr_libs opengl32 gdi32 winmm)
 elseif(APPLE)
     list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceLinux|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
-    # The macOS device is Objective-C++ (.mm); OBJCXX is enabled in the top-level CMakeLists
-    set_source_files_properties("${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm"
+    # Three sources import Cocoa: the device, its GL manager and COSOperator (sysctl/host
+    # info). All must compile as Objective-C++; OBJCXX is enabled in the top-level
+    # CMakeLists. COSOperator is a .cpp, so it is pulled out of the C++ glob and added
+    # back to the target with the Objective-C++ dialect.
+    list(REMOVE_ITEM _irr_cxx "${_irr_src}/COSOperator.cpp")
+    set(_irr_objcxx "${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm"
+                    "${_irr_src}/COSOperator.cpp")
+    set_source_files_properties(${_irr_objcxx}
         PROPERTIES LANGUAGE OBJCXX COMPILE_OPTIONS "-x;objective-c++")
-    list(APPEND _irr_objcxx "${_irr_src}/CIrrDeviceOSX.mm" "${_irr_src}/CNSOGLManager.mm")
     set(_irr_defs NO_IRR_COMPILE_WITH_DIRECT3D_9_ NO_IRR_COMPILE_WITH_DIRECTINPUT_JOYSTICK_ NO_IRR_COMPILE_WITH_CONSOLE_DEVICE_)
-    set(_irr_libs "-framework Cocoa" "-framework OpenGL" "-framework IOKit" "-framework CoreFoundation")
+    set(_irr_libs "-framework Cocoa" "-framework Carbon" "-framework OpenGL" "-framework IOKit"
+                    "-framework CoreFoundation")
 else()
     list(FILTER _irr_cxx EXCLUDE REGEX "CIrrDeviceWin32|CIrrDeviceOSX|CIrrDeviceSDL|CIrrDeviceFB|CIrrDeviceConsole")
     list(APPEND _irr_cxx "${_irr_src}/CIrrDeviceLinux.cpp")
