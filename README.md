@@ -1,35 +1,41 @@
 # SilverCube
 
-SilverCube is a lightweight C game engine built on [raylib](https://www.raylib.com/), with a small, readable
-core for 2D and 3D games and an old-world style.
+SilverCube is a lightweight **C++** game engine built on [Irrlicht](https://irrlicht.sourceforge.io/), with a
+small readable core, a 64 x 64 block world and a built-in level editor made with the Irrlicht GUI.
 
-The demo opens a window with a **64 x 64 world grid** and **one cube in the center**, always visible.
+The project ships two programs:
 
-![SilverCube demo](docs/preview.png)
+| Program | What it is |
+|---|---|
+| `silvercube_editor` | Level editor: place and erase colored blocks on the 64 x 64 grid, save/load levels |
+| `silvercube` | Game runtime: plays a saved level with an orbit camera |
 
-*(Software render of the demo scene, generated from the same camera math and colors as `src/main.c`.)*
+![SilverCube editor](docs/preview.png)
 
 ```
 SilverCube/
-├── CMakeLists.txt              Build system (fetches and compiles raylib automatically)
-├── include/silvercube.h        Public engine API
+├── CMakeLists.txt              Build system (compiles Irrlicht from source)
+├── cmake/irrlicht.cmake        Irrlicht 1.9 static library build
+├── include/silvercube.h        Engine API (namespace silvercube)
 ├── src/
-│   ├── silvercube.c            Engine core: window, frame loop, grid, camera, primitives
-│   └── main.c                  Demo: 64x64 grid + center cube toggled with C
-└── .github/workflows/build.yml GitHub Actions: compiles the engine on Linux, Windows and macOS
+│   ├── engine.cpp              Engine: Irrlicht device, grid, camera, picking
+│   ├── editor.cpp              Level editor (Irrlicht GUI) + headless --test
+│   └── game.cpp                Game runtime
+└── levels/level01.silverlevel  Sample level
 ```
 
 ## Requirements
 
-- A C11 compiler: GCC, Clang or MSVC
+- A C++17 compiler: GCC, Clang or MSVC
 - [CMake](https://cmake.org/) 3.20 or newer
-- Git (only to clone this repository)
-- A GPU with OpenGL 3.3 drivers
+- Git (to clone this repository)
+- Windows or Linux; a GPU with OpenGL drivers — Irrlicht also falls back to its Burning software renderer
 
-raylib itself is downloaded and compiled automatically by CMake, so nothing else has to be installed.
+**Irrlicht is downloaded and compiled automatically by CMake** (branch `master` of
+[zaki/irrlicht](https://github.com/zaki/irrlicht), which is Irrlicht 1.9 trunk). No system package needed.
 The only exception is Linux, which needs the X11/OpenGL development headers (installed below).
 
-## Build on your PC
+## Build
 
 ### Linux (Debian / Ubuntu)
 
@@ -37,7 +43,7 @@ The only exception is Linux, which needs the X11/OpenGL development headers (ins
 sudo apt update
 sudo apt install build-essential cmake git \
                  libgl1-mesa-dev libx11-dev libxrandr-dev libxinerama-dev \
-                 libxcursor-dev libxi-dev libxext-dev
+                 libxcursor-dev libxi-dev libxext-dev libxxf86vm-dev
 
 git clone https://github.com/monsef64/SilverCube.git
 cd SilverCube
@@ -45,12 +51,13 @@ cd SilverCube
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
 
-./build/silvercube
+./build/silvercube_editor      # editor
+./build/silvercube             # play the sample level
 ```
 
-Fedora: `sudo dnf install gcc cmake mesa-libGL-devel libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel libXext-devel`
+Fedora: `sudo dnf install gcc-c++ cmake mesa-libGL-devel libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel libXext-devel libXxf86vm-devel`
 
-Arch: `sudo pacman -S base-devel cmake mesa`
+Arch: `sudo pacman -S base-devel cmake mesa libxrandr libxinerama libxcursor libxi libxxf86vm`
 
 ### Windows (MSVC / Visual Studio)
 
@@ -61,129 +68,130 @@ workload, then open a *Developer PowerShell* in the repository folder:
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 
+.\build\Release\silvercube_editor.exe
 .\build\Release\silvercube.exe
 ```
 
-No extra dependencies: raylib compiles its own windowing layer (GLFW) and links DirectX/OpenGL through Windows.
+No extra dependencies: Irrlicht uses its Win32 device and OpenGL.
 
-### Windows (MinGW)
+## The editor
+
+| Input | Action |
+|---|---|
+| Left click / drag | Build a block (Build mode) or erase (Erase mode) |
+| `B` / `E` / `S` | Build / Erase / Select mode |
+| Right mouse drag | Orbit the camera |
+| Middle mouse drag | Pan the camera |
+| Mouse wheel, `+` / `-` | Zoom |
+| `R` | Reset the view |
+| Palette buttons | Pick the block color |
+| New / Load / Save | Work with `levels/editor.silverlevel` |
+| Play / Stop | Preview toggle |
+| `ESC` | Quit |
+
+The status bar shows the current mode, hovered cell and block count. The toolbar, palette and status
+bar are all Irrlicht GUI widgets (`IGUIEnvironment`), styled through `IGUISkin`.
+
+`silvercube_editor --test` runs the headless self-test of the grid and level file format (used in CI).
+
+## The game runtime
 
 ```bash
-gcc --version   # MinGW-w64 in PATH
-cmake -B build -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-./build/silvercube.exe
+./build/silvercube                       # loads levels/level01.silverlevel
+./build/silvercube levels/my_level       # or any level file
 ```
 
-### macOS
+| Input | Action |
+|---|---|
+| Right mouse drag | Orbit |
+| Mouse wheel | Zoom |
+| `W` `A` `S` `D` | Pan the camera over the grid |
+| `R` | Reload the level file |
+| `F1` | Toggle the help bar |
+| `ESC` | Quit |
 
-```bash
-xcode-select --install
-brew install cmake
+## Level format
 
-cmake -B build -DCMAKE_BUILD_TYPE=Release
-cmake --build build -j
-./build/silvercube
+Plain text, one block per line — easy to diff, hand-edit or generate:
+
 ```
-
-If CMake cannot find its Xcode toolchain, run `cmake -B build -G Xcode` instead.
+# SilverCube level
+size 64 64
+32 32 226 184 82
+33 32 196 92 74
+```
 
 ## Build options
 
-| CMake option              | Default | Meaning                                                   |
-|---------------------------|---------|-----------------------------------------------------------|
-| `SILVERCUBE_FETCH_RAYLIB` | `ON`    | Download raylib and build it as part of the project        |
-| `SILVERCUBE_BUILD_DEMO`   | `ON`    | Build the `silvercube` demo executable                     |
-| `SILVERCUBE_STRICT`       | `OFF`   | Treat warnings as errors                                   |
-| `RAYLIB_VERSION`          | `5.5`   | raylib release fetched when no local raylib is found       |
+| CMake option | Default | Meaning |
+|---|---|---|
+| `SILVERCUBE_IRRLICHT_DIR` | *(empty)* | Path to an Irrlicht source tree; empty = download it |
+| `SILVERCUBE_IRRLICHT_URL` | zaki/irrlicht master | Archive fetched when no local tree is given |
+| `SILVERCUBE_BUILD_EDITOR` | `ON` | Build `silvercube_editor` |
+| `SILVERCUBE_BUILD_GAME` | `ON` | Build `silvercube` |
+| `SILVERCUBE_STRICT` | `OFF` | Warnings as errors for SilverCube code |
 
-Already have raylib installed (vcpkg, pacman, apt, Homebrew)? CMake uses `find_package(raylib)` first.
-Have raylib checked out somewhere? Point CMake at it:
+Already have Irrlicht checked out? Build offline against it:
 
 ```bash
-cmake -B build -DSILVERCUBE_FETCH_RAYLIB=OFF -DSILVERCUBE_RAYLIB_DIR=/path/to/raylib
+cmake -B build -DSILVERCUBE_IRRLICHT_DIR=/path/to/irrlicht
 ```
 
-The engine library is also exported as the CMake target `SilverCube::engine` and can be installed with
-`cmake --install build --prefix /your/prefix` (library + `silvercube.h`).
+## Using the engine
 
-## The demo
-
-| Input        | Action                 |
-|--------------|------------------------|
-| Right mouse  | Orbit the camera around the grid center (drag right → view turns right) |
-| Mouse wheel  | Zoom in / out          |
-| `ESC`        | Quit                   |
-
-Vertical sync is intentionally disabled, so the engine renders as fast as the GPU allows (the FPS counter is top right).
-
-## Using the engine in a game
-
-```c
+```cpp
+#include <irrlicht.h>
 #include "silvercube.h"
 
-int main(void)
+int main()
 {
-    silver_init(silver_config_default());
+    silvercube::Engine engine;
+    if (!engine.init()) return 1;
 
-    SilverGrid grid = silver_grid_create();
-    Camera camera = silver_camera_create(&grid);
+    // A 64 x 64 grid; blocks are drawn by the engine
+    engine.grid().addBlock(32, 32, irr::video::SColor(255, 226, 184, 82));
+    engine.rebuildGridScene();
 
-    silver_grid_set_cell(&grid, 32, 32, true);   // a cube in the center cell
+    engine.setCameraOrbit(irr::core::vector3df(0, 0, 0), 105.0f, 45.0f, 38.0f);
 
-    while (!silver_should_close())
+    while (engine.run())
     {
-        silver_camera_update(&camera, &grid);
-
-        silver_frame_begin();
-            BeginMode3D(camera);
-                silver_grid_draw_floor(&grid);
-                DrawGrid(grid.size, grid.cellSize);
-
-                for (int z = 0; z < grid.size; z++)
-                    for (int x = 0; x < grid.size; x++)
-                        if (silver_grid_is_solid(&grid, x, z))
-                        {
-                            Vector3 c = silver_grid_cell_center(&grid, x, z);
-                            silver_draw_cube((Vector3){ c.x, 0.48f, c.z }, 0.96f, (Color){ 226, 184, 82, 255 });
-                        }
-            EndMode3D();
-        silver_frame_end();
+        engine.draw();
     }
 
-    silver_close();
     return 0;
 }
 ```
 
-### Engine API
+### Engine API (namespace `silvercube`)
 
 | Function | Description |
-|----------|-------------|
-| `silver_config_default()` | Default window configuration (1280x720, "SilverCube") |
-| `silver_init(config)` / `silver_close()` | Create / destroy the window and engine state |
-| `silver_should_close()` | `true` when ESC is pressed or the window is closed |
-| `silver_frame_begin()` / `silver_frame_end()` | Frame drawing brackets |
-| `silver_grid_create()` | 64 x 64 grid with 1.0 world units per cell |
-| `silver_grid_set_cell()` / `silver_grid_is_solid()` | Write / read a cell |
-| `silver_grid_clear()` | Remove every solid cell |
-| `silver_grid_cell_center()` | World position of a cell center on the grid plane |
-| `silver_grid_draw_floor()` | Ground plane under the cells |
-| `silver_camera_create()` / `silver_camera_update()` | Orbit camera framing the grid |
-| `silver_draw_cube()` / `silver_draw_cube_wires()` | Cube primitives with dark edges |
+|---|---|
+| `Engine::init(Config)` / `shutdown()` | Create / destroy the Irrlicht device (OpenGL, then software fallback) |
+| `Engine::run()` / `draw()` | Pump one frame / render scene + overlay |
+| `engine.device()`, `.driver()`, `.scene()`, `.gui()` | Raw Irrlicht systems |
+| `engine.grid()` | The 64 x 64 `Grid` |
+| `Grid::addBlock()` / `removeBlock()` / `isSolid()` / `clear()` | World mutation and queries |
+| `Grid::cellCenter()` | World position of a cell center (block sits on the grid plane) |
+| `Engine::pickCell()` | Grid cell under a screen position (ray/plane picking) |
+| `Engine::setCameraOrbit()` | Orbit camera around a target |
+| `Engine::setSelectedCell()` | Highlight box on the grid plane |
+| `Engine::rebuildGridScene()` | Recreate the block scene nodes (after editing or loading) |
 
 ## Continuous integration
 
-`.github/workflows/build.yml` compiles the engine and demo on every push and pull request:
+`.github/workflows/build.yml` builds on every push and pull request:
 
-- **Linux** (Ubuntu): raylib + GLFW/X11, followed by a headless smoke test under `xvfb`
-- **Windows**: MSVC with raylib's bundled GLFW, no extra dependencies
-- **macOS**: Apple Silicon build
+- **Linux**: Irrlicht + engine + editor + game (X11/OpenGL device), then the headless
+  self-test and an Xvfb smoke run
+- **Windows**: MSVC (Win32/OpenGL device)
 
-Each job builds with `-DSILVERCUBE_STRICT=ON` (warnings as errors) and uploads the executable as a
-workflow artifact. The Linux job also runs the demo under `xvfb` to prove it opens and renders.
-Download the latest binaries from the [Actions tab](../../actions/workflows/build.yml).
+Each job uploads the binaries as a workflow artifact. The Linux build also runs
+`silvercube_editor --test`, which validates the grid maths and the level file round trip.
 
 ## License
 
-GPLv3, see [LICENSE](LICENSE).
+GPLv3, see [LICENSE](LICENSE). Irrlicht is zlib licensed; its license is available upstream.
+
+Supported platforms: Windows and Linux. macOS is not supported: Irrlicht 1.9's Cocoa/OpenGL
+device does not compile against current Xcode SDKs.
